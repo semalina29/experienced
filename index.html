@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Школа Александры Самородовой — платформа для опытных специалистов</title>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;500;600;700;800;900&family=Manrope:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --black: #0A0A0A;
+  --white: #FFFFFF;
+  --red: #E8192C;
+  --red-dark: #C41420;
+  --gray-50: #FAFAFA;
+  --gray-100: #F5F5F5;
+  --gray-200: #E8E8E8;
+  --gray-300: #D0D0D0;
+  --gray-500: #888;
+  --gray-700: #444;
+  --gray-900: #1A1A1A;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html { scroll-behavior:smooth; overflow:hidden; height:100%; }
+body { font-family:'Manrope',sans-serif; background:var(--black); color:var(--black); overflow:hidden; height:100%; -webkit-font-smoothing:antialiased; }
+
+/* ===== STEP SYSTEM ===== */
+.step {
+  position: fixed; inset: 0;
+  overflow-y: auto; overflow-x: hidden;
+  opacity: 0; pointer-events: none;
+  transform: translateY(60px);
+  transition: opacity .6s cubic-bezier(.22,1,.36,1), transform .6s cubic-bezier(.22,1,.36,1);
+  z-index: 1; -webkit-overflow-scrolling: touch;
+}
+.step.active { opacity:1; pointer-events:auto; transform:translateY(0); z-index:10; }
+.step.exit-up { opacity:0; transform:translateY(-60px); pointer-events:none; }
+
+/* ===== PROGRESS BAR ===== */
+.progress-bar { position:fixed; top:0; left:0; width:100%; height:4px; background:rgba(255,255,255,0.08); z-index:100; }
+.progress-fill { height:100%; background:var(--red); transition:width .6s cubic-bezier(.22,1,.36,1); border-radius:0 2px 2px 0; }
+.step-counter { position:fixed; top:16px; right:20px; z-index:100; font-family:'Unbounded',sans-serif; font-size:11px; font-weight:600; color:rgba(255,255,255,0.35); letter-spacing:2px; transition:color .3s; }
+.step-counter.dark { color:rgba(0,0,0,0.25); }
+
+/* ===== NEXT BUTTON ===== */
+.next-btn {
+  display:inline-flex; align-items:center; gap:10px;
+  padding:18px 44px; background:var(--red); color:var(--white);
+  font-family:'Unbounded',sans-serif; font-size:14px; font-weight:700;
+  border-radius:100px; border:none; cursor:pointer;
+  transition:all .25s cubic-bezier(.22,1,.36,1); position:relative; overflow:hidden; letter-spacing:0.5px;
+}
+.next-btn::after { content:'→'; transition:transform .25s; }
+.next-btn:hover { transform:scale(1.04); }
+.next-btn:hover::after { transform:translateX(4px); }
+.next-btn:active { transform:scale(0.97); }
+.next-btn-wrap { text-align:center; padding:40px 0 60px; }
+
+/* ===== BACK BUTTON ===== */
+.back-btn {
+  position:fixed; top:14px; left:20px; z-index:100;
+  width:36px; height:36px; border-radius:50%;
+  background:rgba(255,255,255,0.1); border:1px solid rgba(255,255,255,0.15);
+  color:rgba(255,255,255,0.6); font-size:18px;
+  display:flex; align-items:center; justify-content:center;
+  cursor:pointer; transition:all .2s; opacity:0; pointer-events:none;
+}
+.back-btn.show { opacity:1; pointer-events:auto; }
+.back-btn.dark-back { background:rgba(0,0,0,0.06); border-color:rgba(0,0,0,0.1); color:rgba(0,0,0,0.4); }
+.back-btn:hover { transform:scale(1.1); }
+
+/* ===== SHARED ===== */
+.container { max-width:800px; margin:0 auto; padding:0 20px; }
+.section-label { font-family:'Unbounded',sans-serif; font-size:11px; font-weight:700; letter-spacing:4px; text-transform:uppercase; color:var(--red); margin-bottom:14px; }
+.section-title { font-family:'Unbounded',sans-serif; font-size:clamp(22px,4vw,36px); font-weight:800; line-height:1.2; margin-bottom:20px; max-width:700px; }
+.section-desc { font-size:17px; color:var(--gray-700); line-height:1.7; max-width:640px; margin-bottom:40px; }
+
+@keyframes fadeUp { from{opacity:0;transform:translateY(40px)} to{opacity:1;transform:translateY(0)} }
+@keyframes pulse { 0%,100%{box-shadow:0 0 0 0 rgba(232,25,44,0.4)} 50%{box-shadow:0 0 0 20px rgba(232,25,44,0)} }
+@keyframes glowPulse { 0%,100%{box-shadow:0 0 20px rgba(232,25,44,0.1)} 50%{box-shadow:0 0 40px rgba(232,25,44,0.25)} }
+
+.reveal { opacity:0; transform:translateY(30px); transition:opacity .6s ease, transform .6s ease; }
+.reveal.vis { opacity:1; transform:translateY(0); }
+
+/* ===== STEP 1: HERO ===== */
+.hero { min-height:100vh; background:var(--black); display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; padding:60px 20px; position:relative; overflow:hidden; }
+.hero::before { content:''; position:absolute; top:-50%; left:-50%; width:200%; height:200%; background:radial-gradient(ellipse at 30% 50%,rgba(232,25,44,0.07) 0%,transparent 50%),radial-gradient(ellipse at 70% 80%,rgba(232,25,44,0.04) 0%,transparent 40%); pointer-events:none; }
+.hero-top-label { font-family:'Unbounded',sans-serif; font-size:11px; font-weight:700; letter-spacing:3px; text-transform:uppercase; color:var(--red); margin-bottom:12px; position:relative; z-index:1; animation:fadeUp .8s ease both; }
+.hero-top-sub { font-family:'Unbounded',sans-serif; font-size:clamp(11px,2vw,13px); font-weight:600; color:rgba(255,255,255,0.4); letter-spacing:2px; text-transform:uppercase; margin-bottom:36px; max-width:520px; line-height:1.5; position:relative; z-index:1; animation:fadeUp .8s ease .1s both; }
+.hero-letter { position:relative; z-index:1; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.1); border-radius:20px; padding:clamp(28px,5vw,44px) clamp(24px,5vw,40px); max-width:580px; text-align:left; margin-bottom:36px; animation:fadeUp .8s ease .2s both; }
+.hero-letter-greeting { font-family:'Unbounded',sans-serif; font-size:clamp(16px,3vw,22px); font-weight:800; color:var(--white); margin-bottom:20px; line-height:1.3; }
+.hero-letter-text { font-size:clamp(15px,2vw,17px); color:var(--gray-300); line-height:1.75; margin-bottom:16px; }
+.hero-letter-text em { color:var(--white); font-style:normal; font-weight:600; }
+.hero-letter-sign { margin-top:24px; padding-top:20px; border-top:1px solid rgba(255,255,255,0.1); font-size:14px; color:rgba(255,255,255,0.45); line-height:1.5; }
+.hero-letter-sign strong { display:block; color:var(--white); font-family:'Unbounded',sans-serif; font-size:13px; font-weight:700; margin-top:4px; }
+.hero .next-btn { animation:fadeUp .8s ease .45s both, pulse 2s ease infinite 1.5s; position:relative; z-index:1; }
+
+/* ===== PROBLEMS ===== */
+.problems-section { background:var(--gray-50); min-height:100vh; display:flex; align-items:center; padding:80px 0; }
+.prob-grid { display:flex; flex-direction:column; gap:10px; }
+.prob-opt { display:flex; align-items:center; gap:14px; padding:16px 20px; background:var(--white); border:2px solid var(--gray-200); border-radius:14px; cursor:pointer; transition:all .2s; font-size:15px; line-height:1.5; user-select:none; }
+.prob-opt:active { transform:scale(.98); }
+.prob-opt.sel { border-color:var(--red); background:rgba(232,25,44,0.04); }
+.prob-chk { width:22px; height:22px; min-width:22px; border-radius:6px; border:2px solid var(--gray-300); display:flex; align-items:center; justify-content:center; transition:all .15s; font-size:12px; color:transparent; }
+.prob-opt.sel .prob-chk { border-color:var(--red); background:var(--red); color:#fff; }
+.prob-result { display:none; margin-top:32px; padding:32px 28px; background:var(--white); border-radius:16px; border:2px solid var(--red); animation:fadeUp .5s ease both; }
+.prob-result.show { display:block; }
+.prob-result h3 { font-family:'Unbounded',sans-serif; font-size:18px; font-weight:700; margin-bottom:16px; line-height:1.3; }
+.prob-result p { font-size:15px; line-height:1.7; color:var(--gray-700); margin-bottom:12px; }
+.prob-result p:last-child { margin-bottom:0; }
+.prob-result strong { color:var(--black); }
+.prob-result em { color:var(--red); font-style:normal; font-weight:700; }
+
+/* ===== MARKET ===== */
+.market-section { background:var(--white); min-height:100vh; display:flex; align-items:center; padding:80px 0; }
+.market-nums { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:32px; }
+@media(max-width:480px) { .market-nums { grid-template-columns:1fr; } }
+.market-num-card { background:var(--gray-100); border-radius:14px; padding:28px 20px; text-align:center; transition:transform .3s; }
+.market-num-card:hover { transform:scale(1.02); }
+.market-num-val { font-family:'Unbounded',sans-serif; font-size:28px; font-weight:800; color:var(--red); margin-bottom:6px; }
+.market-num-label { font-size:13px; color:var(--gray-700); line-height:1.4; }
+
+/* ===== CLIENTS ===== */
+.clients-section { background:var(--black); color:var(--white); min-height:100vh; padding:80px 0; }
+.client-quote { font-family:'Unbounded',sans-serif; font-size:clamp(18px,3vw,28px); font-weight:700; line-height:1.35; max-width:700px; margin-bottom:24px; }
+.client-quote span { color:var(--red); }
+.client-desc { font-size:16px; color:var(--gray-300); line-height:1.7; max-width:600px; margin-bottom:32px; }
+.client-cards { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:32px; }
+@media(max-width:640px) { .client-cards { grid-template-columns:1fr; } }
+.client-card { background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.1); border-radius:14px; padding:24px 20px; transition:border-color .3s, transform .3s; }
+.client-card:hover { border-color:rgba(232,25,44,0.4); transform:translateY(-2px); }
+.client-card-icon { font-size:24px; margin-bottom:12px; }
+.client-card-title { font-family:'Unbounded',sans-serif; font-size:14px; font-weight:700; margin-bottom:8px; line-height:1.3; }
+.client-card-text { font-size:14px; color:var(--gray-300); line-height:1.6; }
+
+/* ===== SOLVE ===== */
+.solve-section { background:var(--gray-50); min-height:100vh; padding:80px 0; }
+.solve-grid { display:flex; flex-direction:column; gap:16px; }
+.solve-card { background:var(--white); border-radius:16px; padding:28px 24px; border-left:4px solid var(--red); transition:all .2s; }
+.solve-card:hover { box-shadow:0 8px 32px rgba(0,0,0,0.06); }
+.solve-card-num { font-family:'Unbounded',sans-serif; font-size:11px; font-weight:700; color:var(--red); letter-spacing:2px; margin-bottom:8px; }
+.solve-card-title { font-family:'Unbounded',sans-serif; font-size:16px; font-weight:700; margin-bottom:10px; line-height:1.3; }
+.solve-card-text { font-size:14px; color:var(--gray-700); line-height:1.7; }
+.sales-block { background:var(--white); border:2px solid var(--red); border-radius:18px; padding:36px 28px; margin-top:32px; }
+.sales-block h3 { font-family:'Unbounded',sans-serif; font-size:18px; font-weight:700; color:var(--red); margin-bottom:16px; line-height:1.3; }
+.sales-block p { font-size:15px; line-height:1.7; color:var(--gray-700); margin-bottom:12px; }
+
+/* ===== DIPLOMA ===== */
+.diploma-section { background:var(--black); color:var(--white); min-height:100vh; display:flex; align-items:center; padding:80px 0; text-align:center; }
+.diploma-badge { display:inline-block; padding:10px 24px; background:rgba(232,25,44,0.15); border:1px solid rgba(232,25,44,0.3); border-radius:100px; font-family:'Unbounded',sans-serif; font-size:12px; font-weight:700; color:var(--red); letter-spacing:2px; text-transform:uppercase; margin-bottom:28px; }
+.diploma-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:36px; text-align:left; }
+@media(max-width:640px) { .diploma-grid { grid-template-columns:1fr; } }
+.diploma-card { background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.1); border-radius:14px; padding:24px 20px; transition:border-color .3s; }
+.diploma-card:hover { border-color:rgba(232,25,44,0.4); }
+.diploma-card-title { font-family:'Unbounded',sans-serif; font-size:14px; font-weight:700; margin-bottom:8px; }
+.diploma-card-text { font-size:14px; color:var(--gray-300); line-height:1.6; }
+
+/* ===== LINKS ===== */
+.links-section { background:var(--gray-50); min-height:100vh; display:flex; align-items:center; padding:80px 0; }
+.link-card { background:var(--white); border:1px solid var(--gray-200); border-radius:16px; padding:28px 24px; margin-bottom:16px; display:flex; align-items:center; gap:20px; transition:all .2s; }
+.link-card:hover { border-color:var(--red); box-shadow:0 4px 20px rgba(0,0,0,0.05); }
+.link-icon { width:48px; height:48px; min-width:48px; border-radius:12px; background:var(--red); display:flex; align-items:center; justify-content:center; font-size:20px; color:var(--white); }
+.link-content { flex:1; }
+.link-title { font-family:'Unbounded',sans-serif; font-size:15px; font-weight:700; margin-bottom:6px; }
+.link-desc { font-size:13px; color:var(--gray-700); line-height:1.5; }
+.link-btn { display:inline-block; padding:10px 24px; background:var(--black); color:var(--white); font-family:'Unbounded',sans-serif; font-size:12px; font-weight:700; border-radius:100px; text-decoration:none; transition:all .2s; white-space:nowrap; }
+.link-btn:hover { background:var(--red); }
+
+/* ===== DIAGNOSTICS ===== */
+.diag-section { background:var(--white); min-height:100vh; padding:80px 0; }
+.diag-preview { background:var(--black); border-radius:18px; padding:40px 28px; text-align:center; color:var(--white); margin-top:32px; animation:glowPulse 3s ease infinite; }
+.diag-preview h3 { font-family:'Unbounded',sans-serif; font-size:clamp(18px,3vw,24px); font-weight:700; margin-bottom:16px; line-height:1.3; }
+.diag-preview h3 span { color:var(--red); }
+.diag-preview p { font-size:15px; color:var(--gray-300); line-height:1.6; max-width:500px; margin:0 auto 24px; }
+.diag-btn { display:inline-block; padding:16px 40px; background:var(--red); color:var(--white); font-family:'Unbounded',sans-serif; font-size:14px; font-weight:700; border-radius:100px; border:none; cursor:pointer; transition:all .2s; animation:pulse 2s ease infinite; }
+.diag-btn:hover { transform:scale(1.03); }
+.diag-embed { display:none; margin-top:24px; background:var(--gray-50); border-radius:16px; padding:28px 20px; animation:fadeUp .5s ease both; }
+.diag-embed.show { display:block; }
+.diag-wrap { max-width:540px; margin:0 auto; }
+.d-prog { background:var(--gray-200); border-radius:99px; height:6px; margin-bottom:20px; overflow:hidden; }
+.d-prog-fill { height:100%; background:var(--red); border-radius:99px; transition:width .4s ease; width:0%; }
+.d-step { display:none; animation:fadeUp .3s ease both; } .d-step.active { display:block; }
+.d-card { background:var(--white); border:1px solid var(--gray-200); border-radius:14px; padding:24px 20px; margin-bottom:12px; }
+.d-card-title { font-family:'Unbounded',sans-serif; font-size:16px; font-weight:700; margin-bottom:6px; line-height:1.3; }
+.d-card-sub { font-size:14px; color:var(--gray-500); margin-bottom:16px; }
+.d-sk-cat { font-family:'Unbounded',sans-serif; font-size:11px; font-weight:700; color:var(--red); letter-spacing:2px; text-transform:uppercase; padding:12px 0 8px; border-bottom:1px solid rgba(232,25,44,0.1); margin-bottom:8px; }
+.d-sk-item { padding:12px 0; border-bottom:1px solid var(--gray-200); } .d-sk-item:last-child { border-bottom:none; }
+.d-sk-name { font-size:14px; font-weight:600; margin-bottom:4px; }
+.d-sk-sub { font-size:12px; color:var(--gray-500); margin-bottom:8px; }
+.d-sk-btns { display:flex; gap:6px; }
+.d-sk-btn { flex:1; padding:8px 4px; border-radius:8px; border:2px solid var(--gray-200); background:var(--gray-100); font-size:12px; font-weight:600; cursor:pointer; transition:all .15s; text-align:center; color:var(--gray-500); }
+.d-sk-btn:active { transform:scale(.96); }
+.d-sk-btn.g { border-color:#22B573; background:#EDFBF3; color:#22B573; }
+.d-sk-btn.y { border-color:#F59E0B; background:#FFFBEB; color:#F59E0B; }
+.d-sk-btn.r { border-color:var(--red); background:rgba(232,25,44,0.05); color:var(--red); }
+.d-nav { display:flex; gap:8px; margin-top:16px; }
+.d-btn-next { flex:1; padding:14px; background:var(--red); border:none; border-radius:12px; color:#fff; font-family:'Unbounded',sans-serif; font-size:13px; font-weight:700; cursor:pointer; transition:all .15s; }
+.d-btn-next:disabled { opacity:.3; cursor:not-allowed; }
+.d-btn-next:active { transform:scale(.97); }
+.d-btn-back { padding:14px 16px; background:transparent; border:2px solid var(--gray-200); border-radius:12px; color:var(--gray-500); font-size:13px; font-weight:600; cursor:pointer; transition:all .15s; }
+.d-btn-back:active { border-color:var(--red); color:var(--red); }
+.d-res-hero { background:var(--white); border:2px solid var(--red); border-radius:16px; padding:28px; text-align:center; margin-bottom:16px; }
+.d-res-pct { font-family:'Unbounded',sans-serif; font-size:clamp(40px,8vw,56px); font-weight:900; color:var(--red); line-height:1; }
+.d-res-label { font-size:14px; color:var(--gray-500); margin-top:6px; }
+.d-res-card { background:var(--white); border:1px solid var(--gray-200); border-radius:14px; padding:20px; margin-bottom:12px; }
+.d-gap-box { background:var(--white); border:2px solid var(--red); border-radius:14px; padding:20px; text-align:center; margin-bottom:16px; }
+.d-gap-val { font-family:'Unbounded',sans-serif; font-size:clamp(20px,4vw,28px); font-weight:900; color:var(--red); }
+.sb { padding:3px 10px; border-radius:99px; font-size:11px; font-weight:700; }
+.sb-g { background:#EDFBF3; color:#22B573; }
+.sb-y { background:#FFFBEB; color:#F59E0B; }
+.sb-r { background:rgba(232,25,44,0.06); color:var(--red); }
+
+/* ===== FORMAT ===== */
+.format-section { background:var(--gray-50); min-height:100vh; display:flex; align-items:center; padding:80px 0; }
+.format-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:32px; }
+@media(max-width:640px) { .format-grid { grid-template-columns:1fr; } }
+.format-card { background:var(--white); border:1px solid var(--gray-200); border-radius:14px; padding:24px 20px; transition:border-color .3s, transform .3s; }
+.format-card:hover { border-color:var(--red); transform:translateY(-2px); }
+.format-card-icon { font-size:24px; margin-bottom:10px; }
+.format-card-title { font-family:'Unbounded',sans-serif; font-size:14px; font-weight:700; margin-bottom:8px; line-height:1.3; }
+.format-card-text { font-size:14px; color:var(--gray-700); line-height:1.6; }
+
+/* ===== MENTOR ===== */
+.mentor-section { background:var(--black); color:var(--white); min-height:100vh; display:flex; align-items:center; padding:80px 0; text-align:center; }
+.mentor-accent { display:inline-block; padding:10px 24px; background:rgba(232,25,44,0.15); border:1px solid rgba(232,25,44,0.3); border-radius:100px; font-family:'Unbounded',sans-serif; font-size:12px; font-weight:700; color:var(--red); letter-spacing:2px; text-transform:uppercase; margin-bottom:28px; }
+.mentor-note { margin-top:32px; padding:24px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08); border-radius:14px; max-width:600px; margin-left:auto; margin-right:auto; }
+.mentor-note p { font-size:14px; color:var(--gray-300); line-height:1.7; }
+
+/* ===== PRICING ===== */
+.pricing-section { background:var(--white); padding:80px 0; }
+.pricing-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-top:36px; }
+@media(max-width:768px) { .pricing-grid { grid-template-columns:1fr; } }
+.price-card { background:var(--gray-50); border:2px solid var(--gray-200); border-radius:18px; padding:32px 24px; text-align:center; transition:all .3s; position:relative; }
+.price-card:hover { border-color:var(--red); }
+.price-card.pop { border-color:var(--red); background:var(--black); color:var(--white); transform:scale(1.03); }
+.price-card.pop .price-label { color:var(--red); }
+.price-card.pop .price-full { color:var(--gray-300); }
+.price-card.pop .price-desc { color:var(--gray-300); }
+.price-badge { position:absolute; top:-12px; left:50%; transform:translateX(-50%); background:var(--red); color:#fff; font-family:'Unbounded',sans-serif; font-size:10px; font-weight:700; padding:5px 16px; border-radius:99px; letter-spacing:1px; text-transform:uppercase; white-space:nowrap; }
+.price-monthly { font-family:'Unbounded',sans-serif; font-size:clamp(32px,5vw,44px); font-weight:900; color:var(--red); margin-bottom:4px; }
+.price-label { font-size:14px; font-weight:600; color:var(--gray-500); margin-bottom:20px; }
+.price-full { font-family:'Unbounded',sans-serif; font-size:14px; font-weight:700; color:var(--gray-700); margin-bottom:6px; }
+.price-term { font-size:13px; color:var(--gray-500); margin-bottom:16px; }
+.price-desc { font-size:13px; color:var(--gray-500); line-height:1.5; }
+
+/* ===== CTA ===== */
+.cta-section { background:var(--red); color:var(--white); text-align:center; padding:80px 20px; }
+.cta-section .section-title { color:var(--white); margin:0 auto 20px; }
+.cta-section .section-label { color:rgba(255,255,255,0.6); }
+.cta-text { font-size:17px; color:rgba(255,255,255,0.85); max-width:560px; margin:0 auto 36px; line-height:1.7; }
+.cta-btn { display:inline-block; padding:18px 48px; background:var(--white); color:var(--red); font-family:'Unbounded',sans-serif; font-size:15px; font-weight:700; border-radius:100px; text-decoration:none; transition:all .2s; box-shadow:0 4px 24px rgba(0,0,0,0.15); }
+.cta-btn:hover { transform:scale(1.03); }
+
+/* ===== CLOSING ===== */
+.closing-section { background:var(--black); color:var(--white); text-align:center; padding:100px 20px; }
+.closing-title { font-family:'Unbounded',sans-serif; font-size:clamp(24px,4.5vw,42px); font-weight:900; line-height:1.2; margin-bottom:20px; }
+.closing-title span { color:var(--red); }
+.closing-sub { font-size:17px; color:var(--gray-300); max-width:500px; margin:0 auto 40px; line-height:1.7; }
+
+@media(max-width:640px) {
+  .link-card { flex-direction:column; text-align:center; }
+  .link-btn { margin-top:8px; }
+}
+</style>
+</head>
+<body>
+
+<!-- PROGRESS BAR -->
+<div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+<div class="step-counter" id="stepCounter">1 / 11</div>
+<button class="back-btn" id="backBtn" onclick="prevStep()">←</button>
+
+<!-- STEP 1: HERO -->
+<div class="step active" id="step1">
+  <section class="hero">
+    <div class="hero-top-label">17 поток</div>
+    <div class="hero-top-sub">Единственная школа в рекламе, где можно получить диплом проф. переподготовки</div>
+
+    <div class="hero-letter">
+      <div class="hero-letter-greeting">Уважаемый коллега!</div>
+      <div class="hero-letter-text">Мне принципиально важно, чтобы ты принимал решение об обучении обоснованно, зная, чему и как я буду тебя учить.</div>
+      <div class="hero-letter-text">Поэтому, пожалуйста, <em>удели изучению платформы 5 минут.</em></div>
+      <div style="margin:20px -28px;padding:18px 28px;background:var(--red);border-radius:12px;font-family:'Unbounded',sans-serif;font-size:clamp(13px,2.2vw,16px);font-weight:700;color:var(--white);line-height:1.45;text-align:center;">Стоимость ты узнаешь в конце платформы, и даже сможешь выбрать удобный для тебя вариант.</div>
+      <div class="hero-letter-sign">
+        С уважением, твой педагог
+        <strong>Александра Самородова</strong>
+      </div>
+    </div>
+
+    <button class="next-btn" onclick="nextStep()">Ну что, поехали?</button>
+  </section>
+</div>
+
+<!-- STEP 2: PROBLEMS -->
+<div class="step" id="step2">
+  <section class="problems-section">
+    <div class="container">
+      <div class="section-label">Обозначь свои проблемы</div>
+      <div class="section-title">Отметь, что тебя сейчас беспокоит</div>
+      <div class="section-desc">Выбери всё, что откликается. Это поможет тебе понять масштаб ситуации — и увидеть конкретный путь решения.</div>
+
+      <div class="prob-grid" id="probGrid">
+        <div class="prob-opt" onclick="tglProb(this,0)"><div class="prob-chk">✓</div><span>Реклама у блогеров стала хуже окупаться, клиенты недовольны результатами и режут бюджеты</span></div>
+        <div class="prob-opt" onclick="tglProb(this,1)"><div class="prob-chk">✓</div><span>Доход упал или не растёт, хотя работаю не меньше</span></div>
+        <div class="prob-opt" onclick="tglProb(this,2)"><div class="prob-chk">✓</div><span>Стало сложнее искать клиентов, много отказов, не рассматривают резюме, игнорят</span></div>
+        <div class="prob-opt" onclick="tglProb(this,3)"><div class="prob-chk">✓</div><span>Клиент хочет стратегию, аналитику, результат в деньгах — а я умею только закупку или продажу</span></div>
+        <div class="prob-opt" onclick="tglProb(this,4)"><div class="prob-chk">✓</div><span>Не понимаю, как работать в новых реалиях после 1 сентября, а также с учётом всего нового законодательства</span></div>
+        <div class="prob-opt" onclick="tglProb(this,5)"><div class="prob-chk">✓</div><span>Тревожат постоянные блокировки и запреты, новые законы</span></div>
+        <div class="prob-opt" onclick="tglProb(this,6)"><div class="prob-chk">✓</div><span>Потолок в доходе. Не понимаю, куда расти дальше</span></div>
+        <div class="prob-opt" onclick="tglProb(this,7)"><div class="prob-chk">✓</div><span>Чувствую, что мои знания устарели, но не понимаю, в чём конкретно затык</span></div>
+        <div class="prob-opt" onclick="tglProb(this,8)"><div class="prob-chk">✓</div><span>Не понимаю, что от меня хотят в вакансиях — разговариваю с клиентом на разных языках, не понимаю маркетинговых аббревиатур, которые от меня требуют</span></div>
+        <div class="prob-opt" onclick="tglProb(this,9)"><div class="prob-chk">✓</div><span>Продажники: анонсов стало в разы меньше, блогеры неадекватно завышают ценник, коммерции мало</span></div>
+      </div>
+
+      <div class="prob-btn-wrap" id="probBtnWrap" style="display:none;">
+        <button style="display:inline-block;padding:14px 36px;background:var(--red);color:var(--white);font-family:'Unbounded',sans-serif;font-size:13px;font-weight:700;border-radius:100px;border:none;cursor:pointer;" onclick="showProbResult()">Показать итог →</button>
+      </div>
+
+      <div class="prob-result" id="probResult">
+        <h3>Понимаю тебя. Это не уникальная ситуация — это <em>системная проблема рынка</em>.</h3>
+        <p>Всё, что ты отметил — переживают тысячи опытных специалистов прямо сейчас. Закупщики, продажники, SMM-щики, маркетологи. Это не значит, что ты стал хуже работать.</p>
+        <p><strong>Это значит, что рынок изменился — а твои инструменты остались прежними.</strong></p>
+        <p>Закупка рекламы у блогеров перестала быть ключевым единственным форматом рекламы. Через одну только закупку мы больше не сделаем полноценный результат. И вот это — самое важное, что нужно принять.</p>
+        <p>Сейчас действительно можно сделать так, чтобы реклама окупалась даже лучше, чем в 2021 году. Но это совсем другие инструменты. Закупка рекламы у блогеров здесь больше не сработает так, как вы ждёте и как вы хотите.</p>
+        <p>Но — и это ключевой момент — <em>сам рынок при этом растёт</em>. Деньги в рекламе есть. Их больше, чем когда-либо. Вопрос только один: будут ли они у тебя?</p>
+      </div>
+
+      <div class="next-btn-wrap" id="probNextWrap" style="display:none;">
+        <button class="next-btn" onclick="nextStep()">Дальше</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- STEP 3: MARKET -->
+<div class="step" id="step3">
+  <section class="market-section">
+    <div class="container">
+      <div class="section-label">Факты о рынке</div>
+      <div class="section-title">Рынок рекламы растёт — деньги здесь есть</div>
+      <div class="section-desc">Рекламный рынок России показывает рекордные цифры. Клиенты тратят на рекламу всё больше. Но платят они уже не за «просто закупку» — а за результат.</div>
+
+      <div class="market-nums">
+        <div class="market-num-card reveal"><div class="market-num-val">~1 трлн ₽</div><div class="market-num-label">Объём рекламного рынка в 2025</div></div>
+        <div class="market-num-card reveal"><div class="market-num-val">до 1,4 трлн</div><div class="market-num-label">Прогноз на 2026 год</div></div>
+        <div class="market-num-card reveal"><div class="market-num-val">6,84 млн</div><div class="market-num-label">Бизнесов в России — каждому нужен маркетинг</div></div>
+        <div class="market-num-card reveal"><div class="market-num-val">55 млрд ₽</div><div class="market-num-label">Рынок инфлюенс-маркетинга, +12% в год</div></div>
+      </div>
+
+      <div style="margin-top:32px;padding:28px 24px;background:var(--black);border-radius:16px;color:var(--white)" class="reveal">
+        <p style="font-family:'Unbounded',sans-serif;font-size:clamp(15px,2.5vw,20px);font-weight:700;line-height:1.35;margin-bottom:12px">Деньги на рынке есть. <span style="color:var(--red)">Вопрос — дойдут ли они до тебя.</span></p>
+        <p style="font-size:15px;color:var(--gray-300);line-height:1.65">Клиент больше не готов платить за «просто закупку» или «просто ведение соцсетей». Ему нужен специалист, который поднимет бизнес с помощью рекламы, продвижения и маркетинговых инструментов. И вот здесь начинается разница между тем, кто зарабатывает 100К, и тем, кто зарабатывает 300К+ с одного клиента.</p>
+      </div>
+
+      <div class="next-btn-wrap">
+        <button class="next-btn" onclick="nextStep()">Дальше</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- STEP 4: WHAT CLIENTS WANT -->
+<div class="step" id="step4">
+  <section class="clients-section">
+    <div class="container">
+      <div class="section-label" style="color:rgba(255,255,255,0.5)">Реальность рынка</div>
+      <div class="client-quote">Клиенту не нужен «закупщик». <span>Ему нужен прогнозируемый результат, которым можно управлять.</span></div>
+      <div class="client-desc">Мне, как клиенту, не нужен просто человек, который разместит рекламу. Мне нужен специалист, который поднимет мой бизнес с помощью рекламы, продвижения и маркетинговых инструментов. Маркетинг — это про ожидаемые цифры, а не «получилось — не получилось, это от блогера зависит».</div>
+
+      <div class="client-cards">
+        <div class="client-card reveal"><div class="client-card-icon">📊</div><div class="client-card-title">Прогнозируемый результат, а не «как повезёт»</div><div class="client-card-text">Клиент хочет видеть план: куда идёт бюджет, какой прогноз и в какие сроки. Маркетинг — это управление цифрами. Не «давайте попробуем и посмотрим» — а конкретный ожидаемый результат.</div></div>
+        <div class="client-card reveal"><div class="client-card-icon">🎯</div><div class="client-card-title">Комплекс инструментов, а не один канал</div><div class="client-card-text">Закупка рекламы у блогеров, контент-завод, UGC, контент-стратегия, воронки, позиционирование, работа в разных социальных сетях, таргет. Не 10 человек с разным маленьким функционалом — а один мощный специалист.</div></div>
+        <div class="client-card reveal"><div class="client-card-icon">💰</div><div class="client-card-title">Результат в деньгах, а не «стоимость подписчика»</div><div class="client-card-text">Единственное, что нужно клиенту — увеличение продаж и увеличение видимости бренда на рынке. Всё остальное ему неважно. Если ты влиять на это не умеешь и говоришь только на языке охватов и стоимости подписчика — ты не нужен такому клиенту.</div></div>
+        <div class="client-card reveal"><div class="client-card-icon">🔄</div><div class="client-card-title">Долгосрочного партнёра, а не разовый заказ</div><div class="client-card-text">Бизнес не хочет каждый месяц искать нового закупщика. Ему нужен маркетолог, который растёт вместе с ним. Месяцами. Годами. С одного такого клиента — 200–300 тысяч ежемесячно.</div></div>
+      </div>
+
+      <div class="next-btn-wrap">
+        <button class="next-btn" style="background:var(--white);color:var(--red);" onclick="nextStep()">Дальше</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- STEP 5: PROGRAM -->
+<div class="step" id="step5">
+  <section class="solve-section">
+    <div class="container">
+      <div class="section-label">Чему ты научишься</div>
+      <div class="section-title">Как обучение закроет каждую из этих проблем</div>
+      <div class="section-desc">Программа 17 потока — это не теория ради теории. Каждый модуль решает конкретную проблему, с которой ты сталкиваешься на рынке прямо сейчас.</div>
+
+      <div style="margin-bottom:28px;padding:24px 28px;background:var(--red);border-radius:16px;text-align:center;" class="reveal">
+        <div style="font-family:'Unbounded',sans-serif;font-size:clamp(15px,2.5vw,20px);font-weight:800;color:var(--white);line-height:1.35;margin-bottom:8px;">Обучение 2 в 1: реклама + маркетинг</div>
+        <div style="font-size:15px;color:rgba(255,255,255,0.85);line-height:1.6;">Аналогов на рынке нет. Вы получаете две профессии в одном обучении.</div>
+      </div>
+
+      <div class="solve-grid">
+        <div class="solve-card reveal"><div class="solve-card-num">01</div><div class="solve-card-title">7 социальных сетей, включая мессенджер Max</div><div class="solve-card-text">Instagram, Telegram, YouTube, TikTok, ВКонтакте, Дзен и новый мессенджер Max. Ты перестанешь зависеть от одной площадки. Ты любого клиента можешь вывести в нужный результат с использованием этих знаний и знаешь, как в каждой из них работать на результат. Более того — ты будешь одним из первых, кто профессионально работает в Max.</div></div>
+        <div class="solve-card reveal"><div class="solve-card-num">02</div><div class="solve-card-title">Маркетинговая стратегия от А до Я</div><div class="solve-card-text">Не просто «закупил — отчитался», а полноценная стратегия: анализ рынка и конкурентов, позиционирование, медиаплан, SWOT-анализ, юнит-экономика. Ты будешь приходить к клиенту с конкретным планом и прогнозом в деньгах. Это именно то, за что клиент готов платить 200–300К в месяц.</div></div>
+        <div class="solve-card reveal"><div class="solve-card-num">03</div><div class="solve-card-title">Закупка рекламы нового формата</div><div class="solve-card-text">Полностью адаптированная реклама под рынок после 1 сентября. Механизм работы с рекламой полностью изменился — закупка стала одним из инструментов, который надо грамотно вписывать в маркетинговую стратегию. В некоторых нишах и стратегиях мы применяем совсем другие инструменты.</div></div>
+        <div class="solve-card reveal"><div class="solve-card-num">04</div><div class="solve-card-title">Контент-завод, UGC, воронки продаж</div><div class="solve-card-text">Контент — это отдельный пул услуг и оплат. UGC-креаторы, сценарии, воронки в рекламе и блоге клиента. Воронка в рекламных материалах — это огромная качественная работа, которая действительно проникает в сознание потребителя и ведёт к покупке.</div></div>
+        <div class="solve-card reveal"><div class="solve-card-num">05</div><div class="solve-card-title">Офлайн-реклама, СМИ, ТВ, наружка</div><div class="solve-card-text">Твоя страховка на долгие годы. Клиент с бадами для мужчин 65+ — в соцсетях этого клиента массово не найдёшь. СМИ и наружка — найдёшь. И ты будешь уметь это делать, а не говорить «это не ко мне, найдите кого-нибудь другого».</div></div>
+        <div class="solve-card reveal"><div class="solve-card-num">06</div><div class="solve-card-title">Работа с регионами и городами</div><div class="solve-card-text">Огромные деньги в регионах. Продвижение экспертов, коммерции, мероприятий локально. Инфоповоды на город. В регионах 5,9 млн бизнесов за пределами Москвы и Петербурга — а среднестатистический закупщик работать с ними не умеет. Там конкуренции вообще нет.</div></div>
+        <div class="solve-card reveal"><div class="solve-card-num">07</div><div class="solve-card-title">Маркировка, договоры, закон</div><div class="solve-card-text">Полное соответствие законодательству. Налог 3%, маркировка, договоры — ты будешь знать всё, что нужно. Клиент не получит штраф — а ты не потеряешь отношения и репутацию.</div></div>
+        <div class="solve-card reveal"><div class="solve-card-num">08</div><div class="solve-card-title">Взращивание блогеров как маркетолог</div><div class="solve-card-text">Научишься переводить блогеров в другие соцсети, помогать с контентом и позиционированием — из маленького блогера в инфлюенсера с аудиторией и доходом. Это всё отдельно оплачивается — и это совсем другие доходы.</div></div>
+        <div class="solve-card reveal"><div class="solve-card-num">09</div><div class="solve-card-title">Глубинная работа с рекламными материалами</div><div class="solve-card-text">У людей баннерная слепота. Чтобы человек принял решение посмотреть рекламу, дойти до конца и что-то купить — нужна воронка в рекламных материалах. Рекламные креативы нового формата, адаптированные под реальное поведение аудитории в 2026 году.</div></div>
+      </div>
+
+      <div class="sales-block reveal">
+        <h3>Отдельно для менеджеров по продаже рекламы</h3>
+        <p>Давай честно: анонсов закупки становится всё меньше. Закупка как формат — умирает. Кому вы собираетесь продавать рекламу? В течение года станет ещё гораздо хуже.</p>
+        <p>В продажах вы зависите от блогера, от его настроения, от его мании величия. Вам зачем это вообще нужно?</p>
+        <p><strong>У вас два пути:</strong></p>
+        <p>→ Развивать себя дальше в рекламе как маркетолог в сфере рекламы — потому что этого требует рынок, узкие специалисты вымываются.</p>
+        <p>→ Научиться растить блогеров как маркетолог — переводить в другие соцсети, помогать с контентом, позиционированием. Это совсем другие доходы.</p>
+        <p>В любом случае: <strong>станьте специалистом, который не посредник и не ассистент блогера, а человек, который влияет на результат клиента. У вас других вариантов всё равно нет.</strong></p>
+      </div>
+
+      <div class="next-btn-wrap">
+        <button class="next-btn" onclick="nextStep()">Дальше</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- STEP 6: DIPLOMA -->
+<div class="step" id="step6">
+  <section class="diploma-section">
+    <div class="container">
+      <div class="diploma-badge">Уникальная возможность</div>
+      <div class="section-title" style="color:var(--white);margin:0 auto 16px;text-align:center;max-width:700px">Диплом профессиональной переподготовки</div>
+      <p style="font-size:17px;color:var(--gray-300);max-width:580px;margin:0 auto 8px;line-height:1.65;text-align:center">Специализация: <strong style="color:var(--white)">«Маркетолог в сфере рекламы»</strong></p>
+      <p style="font-size:15px;color:var(--gray-500);max-width:500px;margin:0 auto;line-height:1.6;text-align:center">Это не сертификат онлайн-курсов. Это полноценное образование, которое вносится в ФИС ФРДО и отображается на Госуслугах.</p>
+      <div class="diploma-grid">
+        <div class="diploma-card reveal"><div class="diploma-card-title">Трудоустройство в любую компанию</div><div class="diploma-card-text">С этим дипломом можно устраиваться в найм — в Яндекс, Сбер, агентства, корпорации. Это ваша страховка: хотите на фрилансе — работайте на себя, хотите в найм — пожалуйста.</div></div>
+        <div class="diploma-card reveal"><div class="diploma-card-title">Государственная лицензия школы</div><div class="diploma-card-text">Школа Александры Самородовой — первая школа менеджеров по рекламе с государственной лицензией. Это не курсы. Это образование.</div></div>
+        <div class="diploma-card reveal"><div class="diploma-card-title">Налоговый вычет</div><div class="diploma-card-text">Только в школе с гос. лицензией вы имеете законное право на возврат части средств за обучение. А ещё можно оплатить материнским капиталом.</div></div>
+        <div class="diploma-card reveal"><div class="diploma-card-title">Статус на рынке</div><div class="diploma-card-text">Единственная на рынке возможность получить диплом профильного образования по этой специализации. Это открывает двери, которые закрыты для тех, у кого просто «прошёл курс».</div></div>
+      </div>
+
+      <div class="next-btn-wrap">
+        <button class="next-btn" style="background:var(--white);color:var(--red);" onclick="nextStep()">Дальше</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- STEP 7: LINKS -->
+<div class="step" id="step7">
+  <section class="links-section">
+    <div class="container">
+      <div class="section-label">Дополнительно</div>
+      <div class="section-title">Изучи подробнее</div>
+
+      <div class="link-card reveal">
+        <div class="link-icon">▶</div>
+        <div class="link-content">
+          <div class="link-title">Эфир для опытных специалистов</div>
+          <div class="link-desc">Подробный разбор ситуации на рынке, реальных проблем и решений. Рекомендуем посмотреть — там много важных деталей.</div>
+        </div>
+        <a href="https://rutube.ru/video/private/8bb30d90d917bd2b55f84944ebc302a1/?p=J6ZksMF5Xlo_of8f4b7JWQ&r=a" target="_blank" class="link-btn">Смотреть</a>
+      </div>
+      <div class="link-card reveal">
+        <div class="link-icon">📋</div>
+        <div class="link-content">
+          <div class="link-title">Сайт школы — подробная программа</div>
+          <div class="link-desc">Там более подробная программа обучения по всем 28 модулям и много дополнительной информации — формат, отзывы, приглашённые эксперты и всё остальное.</div>
+        </div>
+        <a href="https://samorodova-school-online.ru" target="_blank" class="link-btn">Открыть сайт</a>
+      </div>
+
+      <div class="next-btn-wrap">
+        <button class="next-btn" onclick="nextStep()">Дальше</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- STEP 8: DIAGNOSTICS -->
+<div class="step" id="step8">
+  <section class="diag-section" id="diagSection">
+    <div class="container">
+      <div class="section-label">Проверь себя</div>
+      <div class="section-title">Диагностика: достаточно ли тебе знаний?</div>
+      <div class="section-desc">Оцени свои навыки за 3 минуты — увидишь персональную карту роста и сколько ты недозарабатываешь каждый месяц.</div>
+      <div class="diag-preview" id="diagPreview">
+        <h3>Узнай, какие навыки тебе нужно <span>прокачать</span></h3>
+        <p>24 навыка по 4 направлениям. Честная оценка. Результат — персональная карта роста.</p>
+        <button class="diag-btn" onclick="startDiag()">Пройти диагностику →</button>
+      </div>
+      <div class="diag-embed" id="diagEmbed">
+        <div class="diag-wrap">
+          <div class="d-prog"><div class="d-prog-fill" id="dPF"></div></div>
+          <div id="dApp"></div>
+        </div>
+      </div>
+
+      <div class="next-btn-wrap" style="margin-top:20px;">
+        <button class="next-btn" onclick="nextStep()">Дальше</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- STEP 9: FORMAT -->
+<div class="step" id="step9">
+  <section class="format-section">
+    <div class="container">
+      <div class="section-label">Формат обучения</div>
+      <div class="section-title">Мощное обучение, от которого ты не зависишь по времени</div>
+      <div class="section-desc">Это действительно серьёзная программа. Но формат выстроен так, чтобы ты мог совмещать обучение с работой и жизнью.</div>
+
+      <div class="format-grid">
+        <div class="format-card reveal"><div class="format-card-icon">📅</div><div class="format-card-title">Расписание на каждую неделю</div><div class="format-card-text">Ты заранее знаешь, когда откроется тема, что нужно сделать и какие дедлайны. Адекватные сроки: 2–3 дня на теорию, 2–3 дня на практику. Все успевают — даже мамы с грудными детьми и медсёстры онкоцентров.</div></div>
+        <div class="format-card reveal"><div class="format-card-icon">📝</div><div class="format-card-title">Каждый навык отрабатывается на практике</div><div class="format-card-text">Нет тестов ради тестов. Каждое домашнее задание — это практический симулятор реальной работы. Плюс рабочая тетрадь, где по виртуальному клиенту ты отрабатываешь каждый элемент маркетинговой стратегии.</div></div>
+        <div class="format-card reveal"><div class="format-card-icon">👩‍🏫</div><div class="format-card-title">Саша проверяет всё лично</div><div class="format-card-text">Все домашние задания, все рабочие тетради проверяет сама Александра. Обучающий чат работает 24/7 — вопрос возник, сразу озвучили, сразу получили ответ. Не нужно копить вопросы до созвона.</div></div>
+      </div>
+
+      <div style="margin-top:32px;padding:28px 24px;background:var(--white);border:2px solid var(--red);border-radius:16px" class="reveal">
+        <p style="font-size:15px;line-height:1.7;color:var(--gray-700);margin-bottom:12px">Даже если ты — суперопытный закупщик, который долгие годы на рынке, <strong>90% этой программы ты не знаешь</strong>. Потому что это не «ещё один курс по закупке» — это комплексная программа по маркетингу в сфере рекламы, адаптированная под реалии 2026 года. Ни одного устаревшего инструмента.</p>
+        <p style="font-size:15px;line-height:1.7;color:var(--gray-700)">Данная программа — единственная, которая учитывает все современные реалии и даёт полный комплекс: маркетинг + все форматы рекламы.</p>
+      </div>
+
+      <div class="next-btn-wrap">
+        <button class="next-btn" onclick="nextStep()">Дальше</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- STEP 10: MENTOR -->
+<div class="step" id="step10">
+  <section class="mentor-section">
+    <div class="container">
+      <div class="mentor-accent">Один тариф</div>
+      <div class="section-title" style="color:var(--white);margin:0 auto 16px;text-align:center;max-width:700px">Александра обучает сама, лично</div>
+      <p style="font-size:17px;color:var(--gray-300);max-width:580px;margin:0 auto;line-height:1.65;text-align:center">Педагог по образованию и маркетолог по образованию. Два профильных диплома. 8 лет опыта на рынке. Действующий специалист, чья практика приносит больше денег, чем обучение. Не записанные 100 лет назад видеолекции — а самое актуальное обучение от человека, который сам прошёл весь путь и прямо сейчас по уши в рынке.</p>
+
+      <div class="mentor-note reveal">
+        <p>* Обычное обучение такого уровня стоит не менее 500 000 ₽. При этом вы учитесь, дай бог, два месяца. Здесь вы учитесь практически пять месяцев, потому что изучаете программу 2 в 1: маркетинг + все форматы рекламы. Аналогов этому обучению на нашем рынке нет. За все годы работы — ноль процентов возвратов из-за качества обучения. У нас нет тарифов «с обратной связью / без обратной связи» — Саша в обучающем чате 24/7.</p>
+      </div>
+
+      <div class="next-btn-wrap">
+        <button class="next-btn" style="background:var(--white);color:var(--red);" onclick="nextStep()">Узнать стоимость</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- STEP 11: PRICING + CTA + CLOSING -->
+<div class="step" id="step11">
+  <section class="pricing-section" id="pricing">
+    <div class="container">
+      <div class="section-label">Стоимость обучения</div>
+      <div class="section-title">Впервые предоставляем выбор</div>
+      <div class="section-desc">Три варианта оплаты — выбери тот, который комфортен для тебя. Рассрочка беспроцентная, без переплат.</div>
+      <div class="pricing-grid">
+        <div class="price-card reveal">
+          <div class="price-monthly">9 700 ₽</div>
+          <div class="price-label">в месяц</div>
+          <div class="price-full">175 000 ₽</div>
+          <div class="price-term">Рассрочка на 18 месяцев</div>
+          <div class="price-desc">Или полная оплата сразу. Минимальная стоимость обучения.</div>
+        </div>
+        <div class="price-card pop reveal">
+          <div class="price-badge">Комфортный</div>
+          <div class="price-monthly">7 700 ₽</div>
+          <div class="price-label">в месяц</div>
+          <div class="price-full">185 000 ₽</div>
+          <div class="price-term">Рассрочка на 24 месяца</div>
+          <div class="price-desc">Оптимальный вариант, если хочется комфортный ежемесячный платёж.</div>
+        </div>
+        <div class="price-card reveal">
+          <div class="price-monthly">5 400 ₽</div>
+          <div class="price-label">в месяц</div>
+          <div class="price-full">195 000 ₽</div>
+          <div class="price-term">Рассрочка на 36 месяцев</div>
+          <div class="price-desc">Минимальная ежемесячная нагрузка. 5 400 ₽ — и вы на обучении.</div>
+        </div>
+      </div>
+      <div style="margin-top:32px;text-align:center">
+        <p style="font-size:15px;color:var(--gray-700);line-height:1.6;max-width:550px;margin:0 auto">Рассрочка беспроцентная, без переплат. Заполняется одна заявка — она уходит сразу во все банки. С вами свяжется менеджер, который всё поможет оформить.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="cta-section">
+    <div class="container">
+      <div class="section-label">Служба заботы</div>
+      <div class="section-title">По всем вопросам — напиши помощнику</div>
+      <div class="cta-text">Стоимость, рассрочка, индивидуальные условия, вопросы по программе — Алина ответит на всё. Она не менеджер по продажам, чья задача «впарить» тебе обучение. Она сама прошла первый поток обучения, она по-прежнему максимально в рынке, и знает все о профессии изнутри. Её задача — не продать, а помочь тебе принять осознанное решение, ответив на все, что для тебя важно.</div>
+      <a href="https://t.me/alina_sevalkina" target="_blank" class="cta-btn">Связаться с помощником →</a>
+    </div>
+  </section>
+
+  <section class="closing-section">
+    <div class="container">
+      <div class="closing-title">Мы <span>закрываем набор</span> на 17 поток</div>
+      <div class="closing-sub">Старт обучения — 20 апреля. Группа ограничена. Времени на принятие решения практически не осталось, я закрываю набор.</div>
+      <p style="font-family:'Unbounded',sans-serif;color:var(--white);font-size:clamp(16px,3vw,22px);font-weight:700;margin-top:40px;line-height:1.5;max-width:560px;margin-left:auto;margin-right:auto">Если ты понимаешь необходимость своего развития и понимаешь, что рынок уже никогда не будет прежним — действуй. Любой новичок, который сейчас пройдёт эту программу, будет мощнее по уровню знаний и больше соответствовать запросам клиентов.</p>
+    </div>
+  </section>
+</div>
+
+<script>
+// ===== STEP NAVIGATION =====
+const TOTAL_STEPS = 11;
+let currentStep = 1;
+const lightBgSteps = [2, 3, 5, 7, 8, 9, 11];
+
+function updateUI() {
+  document.getElementById('progressFill').style.width = ((currentStep / TOTAL_STEPS) * 100) + '%';
+  const counter = document.getElementById('stepCounter');
+  counter.textContent = currentStep + ' / ' + TOTAL_STEPS;
+  counter.className = 'step-counter' + (lightBgSteps.includes(currentStep) ? ' dark' : '');
+  const backBtn = document.getElementById('backBtn');
+  backBtn.className = 'back-btn' + (currentStep > 1 ? ' show' : '') + (lightBgSteps.includes(currentStep) ? ' dark-back' : '');
+}
+
+function nextStep() {
+  if (currentStep >= TOTAL_STEPS) return;
+  const cur = document.getElementById('step' + currentStep);
+  const next = document.getElementById('step' + (currentStep + 1));
+  cur.classList.remove('active');
+  cur.classList.add('exit-up');
+  next.classList.add('active');
+  currentStep++;
+  updateUI();
+  next.scrollTop = 0;
+  setTimeout(() => { triggerReveals(next); }, 200);
+}
+
+function prevStep() {
+  if (currentStep <= 1) return;
+  const cur = document.getElementById('step' + currentStep);
+  const prev = document.getElementById('step' + (currentStep - 1));
+  cur.classList.remove('active');
+  prev.classList.remove('exit-up');
+  prev.classList.add('active');
+  currentStep--;
+  updateUI();
+}
+
+function triggerReveals(container) {
+  const els = container.querySelectorAll('.reveal');
+  els.forEach((el, i) => { setTimeout(() => { el.classList.add('vis'); }, i * 120); });
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  updateUI();
+  triggerReveals(document.getElementById('step1'));
+});
+
+// ===== PROBLEMS QUIZ =====
+let selProbs = [];
+function tglProb(el, idx) {
+  el.classList.toggle('sel');
+  const i = selProbs.indexOf(idx);
+  if (i === -1) selProbs.push(idx); else selProbs.splice(i, 1);
+  document.getElementById('probBtnWrap').style.display = selProbs.length > 0 ? 'block' : 'none';
+  document.getElementById('probResult').classList.remove('show');
+  document.getElementById('probNextWrap').style.display = 'none';
+}
+function showProbResult() {
+  document.getElementById('probResult').classList.add('show');
+  document.getElementById('probNextWrap').style.display = 'block';
+  document.getElementById('probResult').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// ===== DIAGNOSTICS =====
+const SK_CATS=[
+  {cat:"Закупка рекламы в соцсетях",skills:[
+    {id:"s_inst",name:"Instagram",sub:"Закупка рекламы, работа с блогерами, Stories, Reels, посты",inc:80000},
+    {id:"s_tg",name:"Telegram",sub:"Закупка в каналах, посевы, интеграции, TG Ads",inc:70000},
+    {id:"s_max",name:"MAX",sub:"Размещение рекламы на платформе MAX",inc:40000},
+    {id:"s_yt",name:"YouTube",sub:"Интеграции, преролы, спонсорские размещения, Shorts",inc:60000},
+    {id:"s_tt",name:"TikTok",sub:"Работа с креаторами, рекламные интеграции",inc:50000},
+    {id:"s_vk",name:"ВКонтакте",sub:"Закупка рекламы в сообществах и у блогеров",inc:40000},
+    {id:"s_dzen",name:"Дзен",sub:"Рекламные интеграции, нативные размещения",inc:30000},
+  ]},
+  {cat:"Маркетинговые компетенции",skills:[
+    {id:"s_complex",name:"Комплексное ведение клиента",sub:"Стратегия + исполнение + аналитика + результат в деньгах клиента",inc:140000},
+    {id:"s_ca",name:"Глубокий анализ ЦА и сегментация",sub:"Портреты, характеристики покупателей, покупательские мотивации",inc:60000},
+    {id:"s_metrics",name:"Расчёт маркетинговых показателей",sub:"ROI, ROAS, CPL, CPA, LTV, юнит-экономика",inc:50000},
+    {id:"s_roi",name:"Влияние на окупаемость вложений",sub:"Результат в деньгах клиента, а не только в охватах",inc:60000},
+    {id:"s_competitor",name:"Анализ конкурентов и рынка",sub:"Исследование рынка, отстройка от конкурентов, позиционирование",inc:50000},
+    {id:"s_positioning",name:"Выстраивание позиционирования клиента",sub:"Отстройка от конкурентов, уникальный образ бренда, УТП, смыслы",inc:55000},
+  ]},
+  {cat:"Контент и форматы",skills:[
+    {id:"s_cfactory",name:"Контент-завод",sub:"Системное производство контента: креаторы, UGC, карманные блогеры, амбассадоры",inc:150000},
+    {id:"s_ugc",name:"UGC-контент и креаторы",sub:"Поиск, управление, сценарии для вертикальных роликов",inc:60000},
+    {id:"s_content",name:"Смысловой контент и сценарии",sub:"Продающие смыслы, контентные воронки, рефрейминг, лид-магниты",inc:70000},
+    {id:"s_funnels",name:"Воронки продаж",sub:"Путь потребителя, контентные и рекламные воронки, чат-боты",inc:80000},
+  ]},
+  {cat:"Дополнительные инструменты",skills:[
+    {id:"s_target",name:"Таргетированная реклама ВК",sub:"Настройка, аудитории, креативы, оптимизация",inc:50000},
+    {id:"s_offline",name:"Наружная реклама, ТВ, радио, СМИ",sub:"Билборды, PR-кампании, инфоповоды, публикации",inc:50000},
+    {id:"s_marking",name:"Маркировка рекламы",sub:"Закон о рекламе, токены, отчётность",inc:20000},
+    {id:"s_law",name:"Работа в Instagram по закону с 1 сентября",sub:"Эффективная работа без нарушений законодательства РФ",inc:40000},
+    {id:"s_regional",name:"Продвижение регионального бизнеса",sub:"Работа с офлайн-бизнесом, локальными клиентами",inc:60000},
+    {id:"s_agency",name:"Построение команды и агентства",sub:"Делегирование, масштабирование, управление процессами",inc:80000},
+  ]},
+];
+const ALL_SK=SK_CATS.flatMap(c=>c.skills);
+const QUIZ_QS=[
+  {id:"q1",text:"Можете ли вы рассчитать ROI рекламной кампании и показать клиенту окупаемость его вложений?"},
+  {id:"q2",text:"Умеете ли вы выстраивать воронку от первого касания с аудиторией до продажи?"},
+  {id:"q3",text:"Можете ли вы объяснить клиенту на цифрах, почему его бизнесу нужен маркетинг и сколько он потеряет без него?"},
+  {id:"q4",text:"Знаете ли вы, как отстроить клиента от конкурентов и выстроить позиционирование, которое влияет на продажи?"},
+];
+
+let D={step:0,income:80000,skills:{},quiz:{}};
+const D_STEPS=4;
+
+function startDiag(){
+  document.getElementById('diagPreview').style.display='none';
+  document.getElementById('diagEmbed').classList.add('show');
+  updDiag();
+}
+function updDiag(){
+  document.getElementById('dPF').style.width=((D.step+1)/D_STEPS*100)+'%';
+  [dIncome,dQuiz,dSkills,dResults][D.step](document.getElementById('dApp'));
+}
+function dNext(){D.step++;updDiag();document.getElementById('diagEmbed').scrollIntoView({behavior:'smooth'})}
+function dPrev(){if(D.step>0){D.step--;updDiag()}}
+
+function dIncome(el){
+  el.innerHTML=`<div class="d-step active"><div class="d-card">
+    <div class="d-card-title">Сколько ты зарабатываешь?</div>
+    <div class="d-card-sub">Средний ежемесячный доход за последние 3 месяца</div>
+    <div style="text-align:center;margin-bottom:8px">
+      <span style="font-family:'Unbounded',sans-serif;font-size:28px;font-weight:800" id="dInc">${fm(D.income)}</span>
+      <span style="font-size:14px;color:var(--gray-500)"> / мес</span>
+    </div>
+    <input type="range" min="10000" max="500000" step="5000" value="${D.income}" oninput="D.income=+this.value;document.getElementById('dInc').textContent=fm(D.income)" style="width:100%;accent-color:var(--red)">
+    <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--gray-500)">
+      <span>10 000 ₽</span><span>250 000 ₽</span><span>500 000 ₽</span>
+    </div>
+  </div>
+  <div class="d-nav"><button class="d-btn-next" onclick="dNext()">Далее →</button></div></div>`;
+}
+
+function dQuiz(el){
+  const allDone=Object.keys(D.quiz).length>=QUIZ_QS.length;
+  let qhtml=QUIZ_QS.map(q=>{
+    const v=D.quiz[q.id]||'';
+    return `<div class="d-sk-item" style="padding:14px 0">
+      <div class="d-sk-name" style="margin-bottom:8px">${q.text}</div>
+      <div class="d-sk-btns">
+        <div class="d-sk-btn ${v==='yes'?'g':''}" onclick="dQz('${q.id}','yes',this)">Да, уверенно</div>
+        <div class="d-sk-btn ${v==='maybe'?'y':''}" onclick="dQz('${q.id}','maybe',this)">Примерно</div>
+        <div class="d-sk-btn ${v==='no'?'r':''}" onclick="dQz('${q.id}','no',this)">Нет</div>
+      </div>
+    </div>`;
+  }).join('');
+  let hint='';
+  if(allDone){
+    const noC=Object.values(D.quiz).filter(v=>v==='no').length;
+    if(noC>=2) hint=`<div style="margin-top:12px;padding:16px;background:rgba(232,25,44,0.04);border:1px solid rgba(232,25,44,0.15);border-radius:12px;font-size:14px;color:var(--gray-700);line-height:1.6"><strong style="color:var(--red)">Это именно те навыки, за которые клиент платит в 2026.</strong> Вы ответили «нет» на ${noC} из ${QUIZ_QS.length} вопросов. Каждый можно освоить за 2–4 недели, но без них вы не сможете конкурировать с комплексными специалистами.</div>`;
+    else hint=`<div style="margin-top:12px;padding:16px;background:#EDFBF3;border:1px solid rgba(34,181,115,0.15);border-radius:12px;font-size:14px;color:var(--gray-700);line-height:1.6"><strong style="color:#22B573">У вас неплохая база.</strong> Посмотрим, подтвердится ли это в оценке конкретных навыков.</div>`;
+  }
+  el.innerHTML=`<div class="d-step active"><div class="d-card">
+    <div class="d-card-title">Проверь себя</div>
+    <div class="d-card-sub">Честно ответь на 4 вопроса — это то, что сегодня спрашивает клиент у специалиста</div>
+    ${qhtml}
+    ${hint}
+  </div>
+  <div class="d-nav"><button class="d-btn-back" onclick="dPrev()">←</button><button class="d-btn-next" id="dBqz" onclick="dNext()" ${!allDone?'disabled':''}>Оценить навыки →</button></div></div>`;
+}
+function dQz(id,v,btn){
+  D.quiz[id]=v;
+  const btns=btn.parentElement.querySelectorAll('.d-sk-btn');
+  btns.forEach(b=>b.classList.remove('g','y','r'));
+  if(v==='yes')btns[0].classList.add('g');
+  if(v==='maybe')btns[1].classList.add('y');
+  if(v==='no')btns[2].classList.add('r');
+  const b=document.getElementById('dBqz');
+  if(b)b.disabled=Object.keys(D.quiz).length<QUIZ_QS.length;
+  if(Object.keys(D.quiz).length>=QUIZ_QS.length) updDiag();
+}
+
+function dSkills(el){
+  const allDone=Object.keys(D.skills).length>=ALL_SK.length;
+  let html='';
+  SK_CATS.forEach(cat=>{
+    html+=`<div class="d-sk-cat">${cat.cat}</div>`;
+    cat.skills.forEach(sk=>{
+      const v=D.skills[sk.id]||0;
+      html+=`<div class="d-sk-item">
+        <div class="d-sk-name">${sk.name}</div>
+        <div class="d-sk-sub">${sk.sub}</div>
+        <div class="d-sk-btns">
+          <div class="d-sk-btn ${v===1?'g':''}" onclick="dSk('${sk.id}',1,this)">Умею</div>
+          <div class="d-sk-btn ${v===2?'y':''}" onclick="dSk('${sk.id}',2,this)">Частично</div>
+          <div class="d-sk-btn ${v===3?'r':''}" onclick="dSk('${sk.id}',3,this)">Не умею</div>
+        </div>
+      </div>`;
+    });
+  });
+  el.innerHTML=`<div class="d-step active"><div class="d-card">
+    <div class="d-card-title">Оцени свои навыки</div>
+    <div class="d-card-sub">По каждому: владеешь уверенно, частично или не умеешь</div>
+    ${html}
+  </div>
+  <div class="d-nav"><button class="d-btn-back" onclick="dPrev()">←</button><button class="d-btn-next" id="dBsk" onclick="dNext()" ${!allDone?'disabled':''}>Показать результаты →</button></div></div>`;
+}
+
+function dSk(id,v,btn){
+  D.skills[id]=v;
+  const btns=btn.parentElement.querySelectorAll('.d-sk-btn');
+  btns.forEach(b=>b.classList.remove('g','y','r'));
+  if(v===1)btns[0].classList.add('g');
+  else if(v===2)btns[1].classList.add('y');
+  else if(v===3)btns[2].classList.add('r');
+  const b=document.getElementById('dBsk');
+  if(b)b.disabled=Object.keys(D.skills).length<ALL_SK.length;
+}
+
+function dResults(el){
+  const have=ALL_SK.filter(s=>D.skills[s.id]===1);
+  const part=ALL_SK.filter(s=>D.skills[s.id]===2);
+  const miss=ALL_SK.filter(s=>D.skills[s.id]===3);
+  const coverPct=Math.round((have.length+part.length*.5)/ALL_SK.length*100);
+  const missIncLow=Math.max(0,400000-D.income);
+  const missIncHigh=Math.max(0,900000-D.income);
+
+  let skHtml='';
+  SK_CATS.forEach(cat=>{
+    skHtml+=`<div style="font-size:11px;font-weight:700;color:var(--red);letter-spacing:2px;text-transform:uppercase;padding:10px 0 4px">${cat.cat}</div>`;
+    cat.skills.forEach(sk=>{
+      const v=D.skills[sk.id];
+      const badge=v===1?'<span class="sb sb-g">Владею</span>':v===2?'<span class="sb sb-y">Частично</span>':'<span class="sb sb-r">Не умею</span>';
+      const loss=v===3?`<span style="font-size:11px;color:var(--red)">−${fm(sk.inc)}/мес</span>`:v===2?`<span style="font-size:11px;color:#F59E0B">−${fm(Math.round(sk.inc*.5))}/мес</span>`:'';
+      skHtml+=`<div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--gray-200)"><div style="flex:1;font-size:13px">${sk.name}</div>${loss}${badge}</div>`;
+    });
+  });
+
+  el.innerHTML=`<div class="d-step active">
+    <div class="d-res-hero">
+      <div style="font-size:11px;font-weight:700;color:var(--red);letter-spacing:2px;text-transform:uppercase;margin-bottom:4px">Твой уровень навыков</div>
+      <div class="d-res-pct">${coverPct}%</div>
+      <div class="d-res-label">от того, что нужно клиенту в 2026 году</div>
+    </div>
+    <div class="d-gap-box">
+      <div style="font-size:11px;color:var(--red);font-weight:700;letter-spacing:2px;text-transform:uppercase;margin-bottom:4px">Ты недозарабатываешь</div>
+      <div class="d-gap-val">${fm(missIncLow)} — ${fm(missIncHigh)}</div>
+      <div style="font-size:12px;color:var(--gray-500);margin-top:4px">в месяц · при средней и полной загрузке</div>
+    </div>
+    <div class="d-res-card">
+      <div style="font-weight:700;margin-bottom:8px">🗺 Карта навыков</div>
+      ${skHtml}
+    </div>
+    ${miss.length>0?`<div class="d-res-card" style="border-left:3px solid var(--red)">
+      <div style="font-weight:700;color:var(--red);margin-bottom:8px">Критично освоить — ${miss.length} навыков</div>
+      ${miss.map(s=>`<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--gray-200);font-size:13px"><span>${s.name}</span><span style="color:var(--red);font-weight:700;font-size:12px">+${fm(s.inc)}/мес</span></div>`).join('')}
+    </div>`:''}
+    ${part.length>0?`<div class="d-res-card" style="border-left:3px solid #F59E0B">
+      <div style="font-weight:700;color:#F59E0B;margin-bottom:8px">Прокачать до уверенного — ${part.length}</div>
+      ${part.map(s=>`<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--gray-200);font-size:13px"><span>${s.name}</span><span style="color:#F59E0B;font-weight:700;font-size:12px">+${fm(Math.round(s.inc*.5))}/мес</span></div>`).join('')}
+    </div>`:''}
+    <div style="background:var(--black);border-radius:16px;padding:28px 20px;text-align:center;color:var(--white);margin-top:16px">
+      <h3 style="font-family:'Unbounded',sans-serif;font-size:16px;font-weight:700;margin-bottom:12px;line-height:1.3">Все ${miss.length+part.length} недостающих навыков — в программе 17 потока</h3>
+      <p style="font-size:14px;color:var(--gray-300);margin-bottom:16px;line-height:1.6">4 месяца · 28 модулей · 7 соцсетей · диплом проф. переподготовки</p>
+      <a href="https://t.me/alina_sevalkina" target="_blank" style="display:inline-block;padding:14px 36px;background:var(--red);color:#fff;font-family:'Unbounded',sans-serif;font-size:13px;font-weight:700;border-radius:100px;text-decoration:none">Узнать про обучение →</a>
+    </div>
+    <div class="d-nav" style="margin-top:12px"><button class="d-btn-back" onclick="D.step=0;D.skills={};D.quiz={};updDiag()">← Пройти заново</button></div>
+  </div>`;
+  document.getElementById('diagEmbed').scrollIntoView({behavior:'smooth'});
+}
+
+function fm(n){if(n>=1000000)return(n/1000000).toFixed(1).replace('.0','')+' млн ₽';return n.toLocaleString('ru-RU')+' ₽'}
+
+// ===== KEYBOARD NAV =====
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown') nextStep();
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') prevStep();
+});
+</script>
+</body>
+</html>
